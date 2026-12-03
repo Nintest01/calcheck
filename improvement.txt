@@ -1,17 +1,14 @@
-v2.51.0: ticket offer / pack -> so sánh Flag, và "Shard Target" kiểm Tag ở trang đầu calendar
+v2.52.0: map Event ID from the program-name suffix (KvK tickets)
 
 Làm gì
-- core/parser/offer.js: thêm flagCmp cho mỗi program -> Flag trong ticket được SO SÁNH với Flag trên KM
-  (trước đây chỉ ghi nhận, chỉ báo lỗi khi rỗng / tbd / ignore).
-- core/parser/offer.js: đọc dòng "Shard Target" / "Shard Targets" -> thêm 1 dòng CAL ở đầu danh sách:
-  mở calendar, chụp trang đầu và so Tag ở đó với giá trị trong ticket (cmpTagExact). KHÔNG kiểm Shard Tag trong từng program.
-  Có Shard Target mà thiếu Calendar ID -> chỉ cảnh báo, không kiểm.
-  (KM-63141 "iBP33 | Relic Token pack": Flag store-bp33v2-generic-token, Shard Targets season1-m2, cal.bp.33.)
-- manifest.json: 2.50.0 -> 2.51.0 (tự nâng trên main).
+- table.js: khi tên program không khớp prototype (vd 1.prep.1.day1.slb / .events), map theo hậu tố cuối: .slb -> ev...slb; .events -> ev...sms + ev...ams.
+- Tags của dòng cal.* (vd kvk16-eldershards) = Tag của calendar: tạo 1 dòng CAL check ở trang đầu calendar, program không check Shard Tag nữa.
+- Test + fixture tests/fixtures/km63862.json (KM-63862).
+- manifest 2.51.0 -> 2.52.0 (bump trên main).
 
 Kiểm tra
-- npm test 14/14, thêm case dựng theo đúng cấu trúc KM-63141: 1 dòng CAL (expTag season1-m2, đứng đầu)
-  + 2 program (flagCmp=true, không có shard), duration và repeat tách theo từng dòng.
+- npm test pass; chạy parser trên KM-63862: 2 program đều có Event, không còn warning "Could not map Event".
 
 Chưa kiểm / lưu ý
-- Cần Reload + chạy KM-63141 thật: phải có 1 dòng CAL kèm ảnh trang calendar, và mỗi program có dòng Flag so sánh.
+- Cần Reload extension + chạy thật trên KM-63862. Flag layout này vẫn chỉ ghi lại, chưa so sánh.
+- Version đổi: bản local chưa push sẽ báo mismatch ở step 1 version check.

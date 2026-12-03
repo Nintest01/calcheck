@@ -7,6 +7,7 @@ import { slashDate, normDate, parseDateParts, parseTimeToken } from "../src/core
 import { hasId, evLev, gluedParts, splitTagTokens } from "../src/core/ids.js";
 import { cmpExact, cmpDuration, flagRuleChecks, kmTagFormatCheck } from "../src/core/compare.js";
 import { withTerm, reportOutSize } from "../src/core/layout.js";
+import fs from "node:fs";
 import { adfPlainText } from "../src/core/adf.js";
 import { parseCountyConfig, parseTicketV2 } from "../src/core/parser/index.js";
 import { eventValues, nameCycles } from "../src/core/parser/extras.js";
@@ -164,4 +165,16 @@ test("offer / pack ticket: Flag is compared and 'Shard Targets' becomes the Shar
   assert.deepEqual(prog.map(c => c.dur), ["23h 59m", "4d"]);
   assert.equal(prog[0].repeatEvery, 1); assert.equal(prog[0].endsAfter, 4);
   assert.equal(prog[1].repeatEvery, null);  // repeat belongs to its own line only
+});
+
+test("KvK ticket: Event mapped from the program-name suffix (.slb, .events -> sms + ams)", () => {
+  const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km63862.json", import.meta.url), "utf8"));
+  const r = parseTicketV2(j.description, { title: j.summary });
+  const ev = Object.fromEntries(r.cases.map(c => [c.progId, c.event]));
+  assert.equal(ev["1.prep.1.day1.slb"], "ev.kvk16.duels.day1.slb");
+  assert.equal(ev["1.prep.1.day1.events"], "ev.kvk16.duels.day1.sms, ev.kvk16.duels.day1.ams");
+  assert.ok(!r.warnings.some(w => /Could not map Event/.test(w)));
+  // Tags cell of the cal.* row = the calendar's Tag: one CAL row first, programs do not check a Shard Tag
+  assert.equal(r.cases[0].calCheck, true); assert.equal(r.cases[0].expTag, "kvk16-eldershards");
+  assert.ok(r.cases.filter(c => !c.calCheck).every(c => !c.shardTokens));
 });

@@ -377,6 +377,10 @@ export function parseTicketTable(doc, opts, rows) {
         const key = progKey(name), last = x => x.toLowerCase().split(".").pop();
         ev = evProto.filter(p => last(p) === key);
       }
+      if (!ev.length) { // name suffix: "1.prep.1.day1.slb" -> ...slb ; "...events" -> sms + ams
+        const suf = name.toLowerCase().split(".").pop(), last = x => x.toLowerCase().split(".").pop();
+        ev = evProto.filter(p => suf === "events" ? /^(sms|ams)$/.test(last(p)) : last(p) === suf);
+      }
       if (!ev.length && !evInTags.length) {
         const kind = progKind(name);
         if (kind === "store") ev = [];                                  // store programs carry package tags, no event
@@ -439,6 +443,7 @@ export function parseTicketTable(doc, opts, rows) {
       cocIds: uq(cocInTags).join(", "), calIds: uq(calInTags).join(", "), unknownContent: uq(unkInTags).join(", "),
       shardTokens: uq(shardInTags.concat(scalarShard)).join(", "), noteKmTags: !uq(tagInTags.concat(storeTags)).length,
       shard: shardB ? valuesFor(shardB, "shard tag", i).join(" ").trim() : "",
+      _tagCell: shardInTags.slice(reqShard.length),   // hyphenated tokens typed in the ID/Tags row = the calendar's Tag
       date, time, pre, dur, post, strictEmpty, schedNote, evNote,
       _glued: split.glued, _evProto: evProto, _evTags: evInTags
     });
@@ -482,6 +487,18 @@ export function parseTicketTable(doc, opts, rows) {
     cases.forEach(c => { if (c.calId && cals.indexOf(c.calId) < 0 && cals.map(x => x.toLowerCase()).indexOf(c.calId.toLowerCase()) < 0) cals.push(c.calId); });
     if (tg && cals.length) calHeader = cals.map(x => ({ calId: x, tag: tg[1] }));
   }
+  // ID/Tags row: a shard-style token in the Tags cell of a "cal.*" row is the CALENDAR's Tag (checked once on the
+  // calendar's first page), not a program Shard Tag -> CAL row; the program rows no longer check it.
+  if (!calHeader && !cases.some(c => c.calCheck)) {
+    const per = {};
+    cases.forEach(c => { if (c.calId && c._tagCell && c._tagCell.length) (per[c.calId] = per[c.calId] || new Set()).add(c._tagCell.join(", ")); });
+    const ids = Object.keys(per);
+    if (ids.length && ids.every(k => per[k].size === 1)) {
+      calHeader = ids.map(k => ({ calId: k, tag: [...per[k]][0] }));
+      cases.forEach(c => { if (c._tagCell && c._tagCell.length) c.shardTokens = c.shardTokens.split(/,\s*/).filter(x => c._tagCell.indexOf(x) < 0).join(", "); });
+    }
+  }
+  cases.forEach(c => { delete c._tagCell; });
   if (calHeader) {
     const brOf = (cal) => (cal.toLowerCase().match(/(?<![a-z0-9])[a-z]\d{3}(?![a-z0-9])/g) || []).map(x => x.toUpperCase()).join("/");
     const out = [];
