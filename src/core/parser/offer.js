@@ -26,7 +26,7 @@ export function parseOffer(rows, doc) {
     else if (label === "store window id" && !swId) swId = (cell.lines[0] || "").trim();
     // "Shard Target(s) | season1-m2": the Tag of the CALENDAR, checked on the calendar's first page (not on a program)
     else if (/^shard\s*targets?$/.test(label) && !calTag) { const v = (cell.lines[0] || "").trim(); if (/^[a-z0-9][a-z0-9._-]*$/i.test(v)) calTag = v; }
-    else if (label === "calendar id") { const m = cell.lines.join(" ").match(/\bcal\.[a-z0-9._-]+/i); if (m && !calId) calId = m[0]; calCellLines.push(...cell.lines); }
+    else if (/^calendar(\s*id)?$/.test(label)) { const m = cell.lines.join(" ").match(/\bcal\.[a-z0-9._-]+/i); if (m && !calId) calId = m[0]; calCellLines.push(...cell.lines); }
     else if (label === "start date") startLines.push(...cell.lines);
     else if (label === "duration") durCellLines.push(...cell.lines);
     else if (/^(package\s*)?tags?$/.test(label)) tagCellLines.push(...cell.lines);
@@ -49,7 +49,7 @@ export function parseOffer(rows, doc) {
       const progId = m[1];
       let date = extractDate(line) || globalDate;
       const time = timeOf(line) || globalTime;
-      let dur = ""; const um = line.match(DUR_RE); if (um) dur = um[1].trim();
+      let dur = ""; const um = line.replace(/(\d)\s*days?\b/gi, "$1d").replace(/(\d)\s*(?:hours?|hrs?)\b/gi, "$1h").replace(/(\d)\s*(?:minutes?|mins?)\b/gi, "$1m").match(DUR_RE); if (um) dur = um[1].trim();
       if (!dur) dur = globalDur;
       // repeat belongs to THIS program line only (other lines are not repeat-checked)
       const rep = parseRepeat(line);

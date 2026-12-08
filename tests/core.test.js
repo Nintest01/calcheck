@@ -178,3 +178,10 @@ test("KvK ticket: Event mapped from the program-name suffix (.slb, .events -> sm
   assert.equal(r.cases[0].calCheck, true); assert.equal(r.cases[0].expTag, "kvk16-eldershards");
   assert.ok(r.cases.filter(c => !c.calCheck).every(c => !c.shardTokens));
 });
+
+test("Offer ticket with a \"Calendar\" label and \"duration 3 days\": CAL row + 3d per program", () => {
+  const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km63970.json", import.meta.url), "utf8"));
+  const cs = parseTicketV2(j.description, { title: j.summary }).cases;
+  assert.equal(cs[0].calCheck, true); assert.equal(cs[0].calId, "cal.bp44"); assert.equal(cs[0].expTag, "bp-global");
+  assert.deepEqual(cs.slice(1).map(c => [c.progId, c.dur]), [["shop.bossmark.wk1", "3d"], ["shop.bossmark.wk2", "3d"]]);
+});

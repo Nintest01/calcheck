@@ -1,14 +1,14 @@
-v2.52.0: map Event ID from the program-name suffix (KvK tickets)
+v2.53.0: offer/pack ticket — nhận nhãn "Calendar" và "duration 3 days"
 
 Làm gì
-- table.js: khi tên program không khớp prototype (vd 1.prep.1.day1.slb / .events), map theo hậu tố cuối: .slb -> ev...slb; .events -> ev...sms + ev...ams.
-- Tags của dòng cal.* (vd kvk16-eldershards) = Tag của calendar: tạo 1 dòng CAL check ở trang đầu calendar, program không check Shard Tag nữa.
-- Test + fixture tests/fixtures/km63862.json (KM-63862).
-- manifest 2.51.0 -> 2.52.0 (bump trên main).
+- offer.js: nhãn dòng "Calendar" (không chỉ "Calendar ID") được đọc là Calendar ID -> có dòng CAL (Shard Target = Tag của calendar, chụp trang default khi mở cal).
+- offer.js: "duration 3 days / 2 hours / 30 mins" được đổi thành 3d / 2h / 30m trước khi đọc.
+- Test + fixture tests/fixtures/km63970.json (KM-63970).
+- manifest 2.52.0 -> 2.53.0 (bump trên main).
 
 Kiểm tra
-- npm test pass; chạy parser trên KM-63862: 2 program đều có Event, không còn warning "Could not map Event".
+- npm test pass; parser trên KM-63970: 1 dòng CAL (cal.bp44, Tag bp-global) + 2 program, Duration 3d mỗi program.
 
 Chưa kiểm / lưu ý
-- Cần Reload extension + chạy thật trên KM-63862. Flag layout này vẫn chỉ ghi lại, chưa so sánh.
-- Version đổi: bản local chưa push sẽ báo mismatch ở step 1 version check.
+- Cần Reload extension + chạy thật trên KM-63970 để xem ảnh chụp trang default của cal.bp44.
+- Version đổi: bản local chưa push sẽ báo mismatch ở step 1.
