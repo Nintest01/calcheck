@@ -185,3 +185,11 @@ test("Offer ticket with a \"Calendar\" label and \"duration 3 days\": CAL row + 
   assert.equal(cs[0].calCheck, true); assert.equal(cs[0].calId, "cal.bp44"); assert.equal(cs[0].expTag, "bp-global");
   assert.deepEqual(cs.slice(1).map(c => [c.progId, c.dur]), [["shop.bossmark.wk1", "3d"], ["shop.bossmark.wk2", "3d"]]);
 });
+
+test("Offer ticket without a program id: still reads the Calendar and its Shard Target Tag", () => {
+  const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km64328.json", import.meta.url), "utf8"));
+  const r = parseTicketV2(j.description, { title: j.summary });
+  assert.equal(r.cases.length, 1);
+  assert.equal(r.cases[0].calCheck, true); assert.equal(r.cases[0].calId, "cal.winterholm26"); assert.equal(r.cases[0].expTag, "universal-events");
+  assert.ok(r.warnings.some(w => /No 'program id:'/.test(w)));
+});

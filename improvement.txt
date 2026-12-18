@@ -1,14 +1,14 @@
-v2.53.0: offer/pack ticket — nhận nhãn "Calendar" và "duration 3 days"
+v2.54.0: offer/pack ticket không có program id vẫn đọc Calendar ID + Shard Target
 
 Làm gì
-- offer.js: nhãn dòng "Calendar" (không chỉ "Calendar ID") được đọc là Calendar ID -> có dòng CAL (Shard Target = Tag của calendar, chụp trang default khi mở cal).
-- offer.js: "duration 3 days / 2 hours / 30 mins" được đổi thành 3d / 2h / 30m trước khi đọc.
-- Test + fixture tests/fixtures/km63970.json (KM-63970).
-- manifest 2.52.0 -> 2.53.0 (bump trên main).
+- offer.js: ticket chỉ có "Calendar ID" + "Shard Targets" mà không có "program id:" -> trả 1 dòng CAL (Calendar ID, Tag cần check ở trang default) thay vì 0 case; vẫn cảnh báo nhập Program ID thủ công.
+- offer.js: nhãn "Tag ID" được đọc như "Tags".
+- Test + fixture tests/fixtures/km64328.json (KM-64328).
+- manifest 2.53.0 -> 2.54.0 (bump trên main).
 
 Kiểm tra
-- npm test pass; parser trên KM-63970: 1 dòng CAL (cal.bp44, Tag bp-global) + 2 program, Duration 3d mỗi program.
+- npm test pass; parser trên KM-64328: 1 dòng CAL (cal.winterholm26, Tag universal-events).
 
 Chưa kiểm / lưu ý
-- Cần Reload extension + chạy thật trên KM-63970 để xem ảnh chụp trang default của cal.bp44.
+- Cần Reload extension + chạy thật. Ticket không ghi program id nên Flag/Date/Time/Repeat chưa check được (điền Program ID thủ công rồi mới check).
 - Version đổi: bản local chưa push sẽ báo mismatch ở step 1.

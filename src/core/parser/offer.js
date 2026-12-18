@@ -29,7 +29,7 @@ export function parseOffer(rows, doc) {
     else if (/^calendar(\s*id)?$/.test(label)) { const m = cell.lines.join(" ").match(/\bcal\.[a-z0-9._-]+/i); if (m && !calId) calId = m[0]; calCellLines.push(...cell.lines); }
     else if (label === "start date") startLines.push(...cell.lines);
     else if (label === "duration") durCellLines.push(...cell.lines);
-    else if (/^(package\s*)?tags?$/.test(label)) tagCellLines.push(...cell.lines);
+    else if (/^(package\s*)?tags?(\s*ids?)?$/.test(label)) tagCellLines.push(...cell.lines);
   });
 
   const schedLines = startLines.concat(calCellLines).concat(durCellLines);
@@ -64,12 +64,14 @@ export function parseOffer(rows, doc) {
   });
 
   // "Shard Target" -> one CAL row: open the calendar and compare the Tag on its first page
-  if (calTag && calId && cases.length) {
-    cases.unshift({ calCheck: true, flagCmp: false, calId, progId: calId, flag: "", expTag: calTag, bracket: "",
-      evExpected: [], evStrict: false, evProgs: [], dataErrors: [], event: "", tags: "", date: "", time: "", pre: "", dur: "", post: "", strictEmpty: [], _glued: [], _evProto: [], _evTags: [] });
+  const calRow = () => ({ calCheck: true, flagCmp: false, calId, progId: calId, flag: "", expTag: calTag, bracket: "",
+    evExpected: [], evStrict: false, evProgs: [], dataErrors: [], event: "", tags: "", date: "", time: "", pre: "", dur: "", post: "", strictEmpty: [], _glued: [], _evProto: [], _evTags: [] });
+  if (calTag && calId && !cases.length) cases.push(calRow());   // no program id in the ticket: still read the Calendar + check its Tag
+  else if (calTag && calId && cases.length) {
+    cases.unshift(calRow());
   } else if (calTag && !calId) warnings.push("Shard Target \"" + calTag + "\" found but no Calendar ID \u2014 its Tag is not checked.");
 
-  if (!cases.length) warnings.push("No 'program id:' / 'prototype id:' found in the ticket \u2014 enter Program ID manually.");
+  if (!cases.some(c => !c.calCheck)) warnings.push("No 'program id:' / 'prototype id:' found in the ticket \u2014 enter Program ID manually" + (cases.length ? " (only the calendar Tag is read from the ticket)." : "."));
   else if (!cases.some(c => c.date)) warnings.push("Could not read a date from the ticket \u2014 enter Date manually.");
   if (!calId) warnings.push("Calendar ID not found \u2014 enter it manually.");
   return { cases, warnings, evProto: [] };
