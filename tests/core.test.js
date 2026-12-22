@@ -200,3 +200,12 @@ test("Offer ticket without a program id: Program ID stays EMPTY (never the Calen
   assert.equal(cs[0].calCheck, true); assert.equal(cs[0].expTag, "universal-events");
   assert.equal(cs[1].progId, "store.skin"); assert.equal(cs[1].dur, "8d");
 });
+
+test("Offer ticket: \"Program id:\" label alone on a line + several ids below it; several Shard Targets", () => {
+  const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km64146.json", import.meta.url), "utf8"));
+  const cs = parseTicketV2(j.description, { title: j.summary }).cases;
+  // 2 Shard Targets + 2 programs: one Shard Tag PER program (keyword link: onb <-> cal-onboarding), no CAL row
+  assert.ok(cs.every(c => !c.calCheck));
+  assert.deepEqual(cs.map(c => [c.progId, c.shardTokens]), [["store.research.key.onb", "cal-onboarding"], ["store.research.key.s2m1", "s2m1"]]);
+  assert.ok(cs.every(c => c.dur === "4d" && c.date === "12/28/2026" && c.time === "2:00 UTC"));
+});

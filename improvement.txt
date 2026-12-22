@@ -1,15 +1,14 @@
-v2.55.0: ticket offer/pack không có program id -> Program ID để TRỐNG (không lấy Calendar ID); nhận "programe id :"
+v2.56.0: offer/pack ticket — "Program id:" đứng riêng 1 dòng + nhiều id bên dưới; nhiều Shard Target
 
 Làm gì
-- offer.js: bỏ hành vi v2.54 (dòng CAL có progId = Calendar ID -> bị điền vào ô Program ID). Không có program id: trả 1 case program với progId rỗng + Calendar ID, Flag, Date, Time, Duration, Repeat đọc được; cảnh báo nhập Program ID thủ công (Shard Target chưa check khi chưa có program).
-- Ticket không có program id: popup hỏi (confirm). OK = chỉ check trang default của calendar (1 dòng CAL, Tag Shard Target + ảnh chụp); Cancel = không check, điền form để user tự nhập Program ID. (offer.js trả noProgram + calOnly; jira.js hiện hộp thoại.)
-- offer.js: PID_RE nhận "programe id : x" (gõ sai chữ e, có dấu cách trước dấu :).
-- Test + fixtures tests/fixtures/km64328.json, km64045.json.
-- manifest 2.54.0 -> 2.55.0 (bump trên main).
+- offer.js: ô Start Date kiểu "…Duration: 4d" / "Program id:" / "store.a" / "store.b" (nhãn và id ở các dòng khác nhau) -> ghép lại, mỗi id thành 1 program (chung Date/Time/Duration). "Program id: a.b c.d" (nhiều id sau 1 nhãn) cũng tách đủ.
+- offer.js: "Shard Targets" có 2+ tag và 2+ program -> mỗi program check Shard Tag riêng (không còn dòng CAL). Ghép theo từ khoá (đuôi program id nằm trong tag: key.onb <-> cal-onboarding, key.s2m1 <-> s2m1); không khớp từ khoá mà số tag = số program thì ghép theo thứ tự; luôn có cảnh báo để user xác nhận cặp. Chỉ 1 Shard Target -> vẫn là dòng CAL (Tag của calendar).
+- Test + fixture tests/fixtures/km64146.json (KM-64146).
+- manifest 2.55.0 -> 2.56.0 (bump trên main).
 
 Kiểm tra
-- npm test pass. KM-64045 (đã thêm "programe id : store.skin"): 1 dòng CAL (cal.winterholm26, Tag universal-events) + program store.skin (Flag store-winterholm26-wkend so sánh, 12/24/2026 2:00 UTC, 8d, Package Tag tag.winterholm26.skin). KM-64328 (không có program id): Program ID trống.
+- npm test pass. KM-64146: 2 program (không có dòng CAL) store.research.key.onb / .s2m1 (Flag ny27-research-shop, Shard Tag lần lượt cal-onboarding / s2m1, 12/28/2026 2:00 UTC, 4d, Package Tag tag.ny26.researchshop).
 
 Chưa kiểm / lưu ý
-- Cần Reload extension + chạy thật; hộp thoại xác nhận (confirm) chỉ test bằng tay: đọc KM-64328, thử OK và Cancel.
+- Cần Reload extension + chạy thật.
 - Version đổi: bản local chưa push sẽ báo mismatch ở step 1.

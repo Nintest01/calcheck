@@ -25,14 +25,15 @@ export function parseOffer(rows, doc) {
     if (label === "flag" && !flag) flag = (cell.lines[0] || "").trim();
     else if (label === "store window id" && !swId) swId = (cell.lines[0] || "").trim();
     // "Shard Target(s) | season1-m2": the Tag of the CALENDAR, checked on the calendar's first page (not on a program)
-    else if (/^shard\s*targets?$/.test(label) && !calTag) { const v = (cell.lines[0] || "").trim(); if (/^[a-z0-9][a-z0-9._-]*$/i.test(v)) calTag = v; }
+    else if (/^shard\s*targets?$/.test(label) && !calTag) { const v = cell.lines.map(x => x.trim()).filter(x => /^[a-z0-9][a-z0-9._-]*$/i.test(x)).join(", "); if (v) calTag = v; }   // several tags (one per line) -> all must be on the calendar
     else if (/^calendar(\s*id)?$/.test(label)) { const m = cell.lines.join(" ").match(/\bcal\.[a-z0-9._-]+/i); if (m && !calId) calId = m[0]; calCellLines.push(...cell.lines); }
     else if (label === "start date") startLines.push(...cell.lines);
     else if (label === "duration") durCellLines.push(...cell.lines);
     else if (/^(package\s*)?tags?(\s*ids?)?$/.test(label)) tagCellLines.push(...cell.lines);
   });
 
-  const schedLines = startLines.concat(calCellLines).concat(durCellLines);
+  const joinIdLines = ls => { const out = []; ls.forEach(l => { const t = (l || "").trim(); if (out.length && /(?:programe?|prototype)\s*id\s*:?$/i.test(out[out.length - 1]) && /^[a-z0-9][a-z0-9._-]*$/i.test(t)) out[out.length - 1] += " " + t; else if (out.length && /(?:programe?|prototype)\s*id\s*:?\s+[a-z0-9._-]+(?:[\s,]+[a-z0-9._-]+)*$/i.test(out[out.length - 1]) && /^[a-z0-9]+(?:\.[a-z0-9_-]+)+$/i.test(t)) out[out.length - 1] += " " + t; else out.push(t); }); return out; };
+  const schedLines = joinIdLines(startLines).concat(joinIdLines(calCellLines)).concat(joinIdLines(durCellLines));
   const allText = schedLines.join(" \n ");
   let globalDate = ""; for (const ln of schedLines) { const d = extractDate(ln); if (d) { globalDate = d; break; } }
   if (!globalDate) globalDate = extractDate(adfPlainText(doc)); // last-resort: scan whole ticket
@@ -45,8 +46,14 @@ export function parseOffer(rows, doc) {
   const cases = [];
   schedLines.forEach(line => {
     let m; const re = new RegExp(PID_RE.source, "ig");
+    const ids = [];
     while ((m = re.exec(line))) {
-      const progId = m[1];
+      ids.push(m[1]);
+      const rest = line.slice(re.lastIndex); let x, tr = /^[\s,]*([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)+)/i, off = 0, tail = rest;
+      while ((x = tail.match(tr))) { ids.push(x[1]); off += x[0].length; tail = rest.slice(off); }   // "Program id: a.b.c d.e.f" -> both
+      re.lastIndex += off;
+    }
+    for (const progId of ids) {
       let date = extractDate(line) || globalDate;
       const time = timeOf(line) || globalTime;
       let dur = ""; const um = line.replace(/(\d)\s*days?\b/gi, "$1d").replace(/(\d)\s*(?:hours?|hrs?)\b/gi, "$1h").replace(/(\d)\s*(?:minutes?|mins?)\b/gi, "$1m").match(DUR_RE); if (um) dur = um[1].trim();
@@ -66,6 +73,20 @@ export function parseOffer(rows, doc) {
   // "Shard Target" -> one CAL row: open the calendar and compare the Tag on its first page
   const calRow = () => ({ calCheck: true, flagCmp: false, calId, progId: calId, flag: "", expTag: calTag, bracket: "",
     evExpected: [], evStrict: false, evProgs: [], dataErrors: [], event: "", tags: "", date: "", time: "", pre: "", dur: "", post: "", strictEmpty: [], _glued: [], _evProto: [], _evTags: [] });
+  // 2+ Shard Targets and 2+ programs: each program has ITS OWN Shard Tag (checked on the program, no CAL row).
+  // Link by keyword first (program id's last token inside the tag: key.onb <-> cal-onboarding, key.s2m1 <-> s2m1), else by order.
+  const tagList = calTag ? calTag.split(/,\s*/) : [];
+  if (tagList.length > 1 && cases.length > 1) {
+    const key = c => c.progId.toLowerCase().split(".").pop(), flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const hit = c => tagList.filter(t => key(c).length > 1 && (flat(t).indexOf(key(c)) >= 0 || key(c).indexOf(flat(t)) >= 0));
+    const byKey = cases.map(hit), used = byKey.map(h => h.length === 1 ? h[0] : "");
+    const keywordOk = used.every(Boolean) && new Set(used).size === cases.length;
+    if (keywordOk || tagList.length === cases.length) {
+      cases.forEach((c, i) => { c.shardTokens = keywordOk ? used[i] : tagList[i]; });
+      warnings.push("Shard Targets per program (" + (keywordOk ? "linked by keyword" : "linked by order") + "): " + cases.map(c => c.progId + " -> " + c.shardTokens).join(" | ") + " -- please confirm the pairing.");
+      calTag = "";
+    }
+  }
   if (calTag && calId && cases.length) {
     cases.unshift(calRow());
   } else if (calTag && !calId) warnings.push("Shard Target \"" + calTag + "\" found but no Calendar ID \u2014 its Tag is not checked.");
