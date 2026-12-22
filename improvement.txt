@@ -1,13 +1,13 @@
-v2.56.0: offer/pack ticket — "Program id:" đứng riêng 1 dòng + nhiều id bên dưới; nhiều Shard Target
+v2.57.0: fix ticket fund có dòng Store Window bị thêm 1 case rỗng (lỗi từ v2.55)
 
 Làm gì
-- offer.js: ô Start Date kiểu "…Duration: 4d" / "Program id:" / "store.a" / "store.b" (nhãn và id ở các dòng khác nhau) -> ghép lại, mỗi id thành 1 program (chung Date/Time/Duration). "Program id: a.b c.d" (nhiều id sau 1 nhãn) cũng tách đủ.
-- offer.js: "Shard Targets" có 2+ tag và 2+ program -> mỗi program check Shard Tag riêng (không còn dòng CAL). Ghép theo từ khoá (đuôi program id nằm trong tag: key.onb <-> cal-onboarding, key.s2m1 <-> s2m1); không khớp từ khoá mà số tag = số program thì ghép theo thứ tự; luôn có cảnh báo để user xác nhận cặp. Chỉ 1 Shard Target -> vẫn là dòng CAL (Tag của calendar).
-- Test + fixture tests/fixtures/km64146.json (KM-64146).
-- manifest 2.55.0 -> 2.56.0 (bump trên main).
+- index.js: case "không có program id" của offer reader chỉ dùng khi ticket không có bảng program; nếu bảng đã có program thì bỏ case này (trước đó nó bị gộp thêm → thêm 1 program trống + cảnh báo sai trên ticket fund như KM-64248).
+- index.js: bộ đọc ticket offer chỉ chạy khi TITLE có offer / lto / shop / pack (hoặc ticket có câu "program id: …"). Dòng Store Window ID không còn là dấu hiệu vì ticket fund/event nào cũng có.
+- Test + fixture tests/fixtures/km64248.json.
+- manifest 2.56.0 -> 2.57.0 (bump trên main).
 
 Kiểm tra
-- npm test pass. KM-64146: 2 program (không có dòng CAL) store.research.key.onb / .s2m1 (Flag ny27-research-shop, Shard Tag lần lượt cal-onboarding / s2m1, 12/28/2026 2:00 UTC, 4d, Package Tag tag.ny26.researchshop).
+- npm test pass. KM-64248: 1 program funds.bp35v2.powerrune.1 (cal.bp35.bp, Flag bp35v2-powerrune-1-fund, Event ev.funds.bp35v2.powerrune.1, Package Tag tag.fund.bp35v2.powerrune.1, 4/2/2026 02:00 UTC, 4d), không còn case rỗng.
 
 Chưa kiểm / lưu ý
 - Cần Reload extension + chạy thật.

@@ -209,3 +209,10 @@ test("Offer ticket: \"Program id:\" label alone on a line + several ids below it
   assert.deepEqual(cs.map(c => [c.progId, c.shardTokens]), [["store.research.key.onb", "cal-onboarding"], ["store.research.key.s2m1", "s2m1"]]);
   assert.ok(cs.every(c => c.dur === "4d" && c.date === "12/28/2026" && c.time === "2:00 UTC"));
 });
+
+test("Fund ticket with a Store Window row: no bogus empty-program case from the offer reader", () => {
+  const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km64248.json", import.meta.url), "utf8"));
+  const r = parseTicketV2(j.description, { title: j.summary });
+  assert.deepEqual(r.cases.map(c => c.progId), ["funds.bp35v2.powerrune.1"]);
+  assert.ok(!r.warnings.some(w => /No 'program id:'/.test(w)));
+});

@@ -19,10 +19,12 @@ export function parseTicketV2(doc, opts) {
   const docText = adfPlainText(doc);
   const hasSW = rows.some(r => r.length >= 1 && r[0] && r[0].text.toLowerCase().replace(/:$/, "").trim() === "store window id");
   const hasSentences = /\b(program|prototype)\s*id:\s*[a-z0-9._-]+/i.test(docText);
-  const offerTitle = /\b(offer|lto)\b/i.test((opts && opts.title) || "");
-  const offerRes = (hasSentences || offerTitle || hasSW) ? parseOffer(rows, doc) : null;
+  const offerTitle = /\b(offer|lto|shop|pack)\b/i.test((opts && opts.title) || "");   // title decides: fund/event tickets always have a Store Window ID, so it is not a signal
+  const offerRes = (hasSentences || offerTitle) ? parseOffer(rows, doc) : null;
   const tableRes = parseTicketTable(doc, opts, rows);
-  const offerCases = (offerRes && offerRes.cases) || [];
+  let offerCases = (offerRes && offerRes.cases) || [];
+  // the offer reader's "no program id" placeholder is only for tickets with no program table: never add it next to real programs
+  if (!tableRes.noProgramTable && tableRes.cases.length) offerCases = offerCases.filter(c => !c.noProgram);
   if (tableRes.noProgramTable) return offerCases.length ? offerRes : (offerRes || tableRes);
   if (!offerCases.length) {
     if (hasSW) tableRes.warnings = (tableRes.warnings || []).concat("Shop ticket: Store Window (sw.*), store.* prototypes, Max Purchase, prices, rewards, Level Range and Loot Table are out of scope \u2014 verify manually.");
