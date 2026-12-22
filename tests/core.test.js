@@ -186,10 +186,17 @@ test("Offer ticket with a \"Calendar\" label and \"duration 3 days\": CAL row + 
   assert.deepEqual(cs.slice(1).map(c => [c.progId, c.dur]), [["shop.bossmark.wk1", "3d"], ["shop.bossmark.wk2", "3d"]]);
 });
 
-test("Offer ticket without a program id: still reads the Calendar and its Shard Target Tag", () => {
+test("Offer ticket without a program id: Program ID stays EMPTY (never the Calendar ID); with one, CAL row + program", () => {
   const j = JSON.parse(fs.readFileSync(new URL("./fixtures/km64328.json", import.meta.url), "utf8"));
   const r = parseTicketV2(j.description, { title: j.summary });
   assert.equal(r.cases.length, 1);
-  assert.equal(r.cases[0].calCheck, true); assert.equal(r.cases[0].calId, "cal.winterholm26"); assert.equal(r.cases[0].expTag, "universal-events");
+  assert.ok(!r.cases[0].calCheck); assert.equal(r.cases[0].progId, ""); assert.equal(r.cases[0].calId, "cal.winterholm26");
+  assert.equal(r.cases[0].date, "12/25/2026"); assert.equal(r.cases[0].flag, "store-winterholm26-wk2");
   assert.ok(r.warnings.some(w => /No 'program id:'/.test(w)));
+  assert.equal(r.cases[0].noProgram, true); assert.equal(r.cases[0].calOnly.calCheck, true); assert.equal(r.cases[0].calOnly.expTag, "universal-events");   // the popup offers "check only the calendar page"
+  // "programe id : store.skin" (typo + space before the colon) is still a program id
+  const k = JSON.parse(fs.readFileSync(new URL("./fixtures/km64045.json", import.meta.url), "utf8"));
+  const cs = parseTicketV2(k.description, { title: k.summary }).cases;
+  assert.equal(cs[0].calCheck, true); assert.equal(cs[0].expTag, "universal-events");
+  assert.equal(cs[1].progId, "store.skin"); assert.equal(cs[1].dur, "8d");
 });

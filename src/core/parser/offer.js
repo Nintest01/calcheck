@@ -12,7 +12,7 @@ import { parseRepeat } from "./extras.js";
 // Tags exist on KM Design but aren't given per-program in the ticket -> left blank.
 export const DUR_RE = /duration:?\s*([0-9]+d(?:\s*[0-9]+h)?(?:\s*[0-9]+m)?|[0-9]+h(?:\s*[0-9]+m)?|[0-9]+m)/i;
 
-export const PID_RE = /(?:program|prototype)\s*id:\s*([a-z0-9._-]+)/ig;
+export const PID_RE = /(?:programe?|prototype)\s*id\s*:\s*([a-z0-9._-]+)/ig;
 
 export function parseOffer(rows, doc) {
   const warnings = ["Offer / Store Window ticket: checks Flag (compared with the ticket when it has a Flag row), the calendar's Tag on its first page (from \"Shard Target(s)\"), Date, Time, Duration, Repeat / Ends after (per program line) and Package Tags (when the ticket lists them). store.* items, Store Window (sw.*), prices and brackets are out of scope \u2014 verify manually."];
@@ -66,12 +66,17 @@ export function parseOffer(rows, doc) {
   // "Shard Target" -> one CAL row: open the calendar and compare the Tag on its first page
   const calRow = () => ({ calCheck: true, flagCmp: false, calId, progId: calId, flag: "", expTag: calTag, bracket: "",
     evExpected: [], evStrict: false, evProgs: [], dataErrors: [], event: "", tags: "", date: "", time: "", pre: "", dur: "", post: "", strictEmpty: [], _glued: [], _evProto: [], _evTags: [] });
-  if (calTag && calId && !cases.length) cases.push(calRow());   // no program id in the ticket: still read the Calendar + check its Tag
-  else if (calTag && calId && cases.length) {
+  if (calTag && calId && cases.length) {
     cases.unshift(calRow());
   } else if (calTag && !calId) warnings.push("Shard Target \"" + calTag + "\" found but no Calendar ID \u2014 its Tag is not checked.");
 
-  if (!cases.some(c => !c.calCheck)) warnings.push("No 'program id:' / 'prototype id:' found in the ticket \u2014 enter Program ID manually" + (cases.length ? " (only the calendar Tag is read from the ticket)." : "."));
+  if (!cases.length && (calId || globalDate)) {   // no program id: fill what the ticket has, leave Program ID EMPTY (never the Calendar ID)
+    const rep0 = parseRepeat(allText);
+    cases.push({ calId, progId: "", flag, flagCmp: !!flag, event: "", tags: sharedTags.join(", "), date: globalDate, time: globalTime, pre: "", dur: globalDur, post: "",
+      repeatEvery: rep0 ? rep0.repeatEvery : null, endsAfter: rep0 ? rep0.endsAfter : null, noteKmTags: !sharedTags.length, noProgram: true, calOnly: (calTag && calId) ? calRow() : null, _glued: [], _evProto: [], _evTags: [] });
+    warnings.push("No 'program id:' / 'prototype id:' in the ticket \u2014 Program ID left empty, enter it manually" + (calTag && calId ? "; or check only the calendar's default page (Tag \"" + calTag + "\")." : "."));
+  }
+  else if (!cases.length) warnings.push("No 'program id:' / 'prototype id:' found in the ticket \u2014 enter Program ID manually.");
   else if (!cases.some(c => c.date)) warnings.push("Could not read a date from the ticket \u2014 enter Date manually.");
   if (!calId) warnings.push("Calendar ID not found \u2014 enter it manually.");
   return { cases, warnings, evProto: [] };

@@ -95,6 +95,18 @@ async function readJira() {
 
     const cases = parsed.cases;
 
+    // no program id in the ticket: ask — continue with ONLY the calendar's default page (Tag), or stop and enter the program yourself
+    if (cases.length === 1 && cases[0].noProgram) {
+      const co = cases[0].calOnly;
+      const go = co ? confirm("This ticket has no Program ID, so the programs cannot be checked.\n\nOK = continue and check ONLY the calendar's default page (" + co.calId + ", Tag " + co.expTag + ").\nCancel = do not check; fill the form and type the Program ID yourself.") : false;
+      if (go) {
+        enterBatchMode([co]);
+        msg.className = "jmsg ok";
+        msg.textContent = "\u2705 No Program ID in the ticket \u2014 only the calendar's default page will be checked (" + co.calId + ", Tag " + co.expTag + "). Click CHECK ALL.";
+        return;
+      }
+    }
+
     if (cases.length > 1) {
       // ===== BATCH mode =====
       enterBatchMode(cases);
